@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html ng-app="timerApp">
+<head>
+<meta charset="UTF-8">
+<title>Circular Countdown Timer</title>
+
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+
+<style>
+
+body{
+background:#0f172a;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+font-family:Arial;
+margin:0;
+color:white;
+}
+
+/* Circular Timer */
+
+.timer{
+width:340px;
+height:340px;
+border-radius:50%;
+background:linear-gradient(145deg,#1e293b,#020617);
+box-shadow:0 20px 40px rgba(0,0,0,0.8);
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+}
+
+/* Display */
+
+.display{
+font-size:48px;
+font-family:monospace;
+color:#22d3ee;
+margin-bottom:20px;
+}
+
+/* Inputs */
+
+input{
+width:70px;
+padding:6px;
+margin:4px;
+text-align:center;
+border:none;
+border-radius:6px;
+}
+
+/* Buttons */
+
+.controls{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px;
+width:70%;
+margin-top:10px;
+}
+
+button{
+padding:8px;
+border:none;
+border-radius:6px;
+background:#1e293b;
+color:white;
+cursor:pointer;
+}
+
+button:hover{
+background:#22d3ee;
+color:black;
+}
+
+button:disabled{
+opacity:0.5;
+cursor:not-allowed;
+}
+
+.error{
+color:#ff6b6b;
+font-size:13px;
+margin-top:8px;
+}
+
+</style>
+
+</head>
+
+<body ng-controller="TimerController">
+
+<div class="timer">
+
+<div class="display">{{displayTime}}</div>
+
+<div>
+<input type="number" placeholder="Min" ng-model="minutes">
+<input type="number" placeholder="Sec" ng-model="seconds">
+</div>
+
+<div class="controls">
+
+<button ng-click="start()" ng-disabled="running">Start</button>
+<button ng-click="pause()" ng-disabled="!running">Pause</button>
+<button ng-click="resume()" ng-disabled="running || remaining==0">Resume</button>
+<button ng-click="reset()">Reset</button>
+
+</div>
+
+<div class="error">{{error}}</div>
+
+</div>
+
+<script>
+
+angular.module("timerApp",[])
+
+.controller("TimerController",function($scope,$interval){
+
+$scope.minutes="";
+$scope.seconds="";
+$scope.remaining=0;
+$scope.running=false;
+$scope.interval=null;
+$scope.displayTime="00:00";
+$scope.error="";
+
+function formatTime(t){
+
+var m=Math.floor(t/60);
+var s=t%60;
+
+if(m<10)m="0"+m;
+if(s<10)s="0"+s;
+
+return m+":"+s;
+
+}
+
+$scope.start=function(){
+
+$scope.error="";
+
+var m=parseInt($scope.minutes)||0;
+var s=parseInt($scope.seconds)||0;
+
+if(m<0 || s<0){
+$scope.error="Negative values not allowed";
+return;
+}
+
+if(m==0 && s==0){
+$scope.error="Enter time first";
+return;
+}
+
+if(s>59){
+m+=Math.floor(s/60);
+s=s%60;
+}
+
+$scope.remaining=(m*60)+s;
+$scope.displayTime=formatTime($scope.remaining);
+
+if($scope.interval){
+$interval.cancel($scope.interval);
+}
+
+$scope.running=true;
+
+$scope.interval=$interval(function(){
+
+$scope.remaining--;
+$scope.displayTime=formatTime($scope.remaining);
+
+if($scope.remaining<=0){
+$interval.cancel($scope.interval);
+$scope.running=false;
+$scope.displayTime="00:00";
+alert("Time Up!");
+}
+
+},1000);
+
+};
+
+$scope.pause=function(){
+
+if($scope.interval){
+$interval.cancel($scope.interval);
+$scope.running=false;
+}
+
+};
+
+$scope.resume=function(){
+
+if(!$scope.running && $scope.remaining>0){
+
+$scope.running=true;
+
+$scope.interval=$interval(function(){
+
+$scope.remaining--;
+$scope.displayTime=formatTime($scope.remaining);
+
+if($scope.remaining<=0){
+$interval.cancel($scope.interval);
+$scope.running=false;
+alert("Time Up!");
+}
+
+},1000);
+
+}
+
+};
+
+$scope.reset=function(){
+
+if($scope.interval){
+$interval.cancel($scope.interval);
+}
+
+$scope.minutes="";
+$scope.seconds="";
+$scope.remaining=0;
+$scope.displayTime="00:00";
+$scope.running=false;
+$scope.error="";
+
+};
+
+});
+
+</script>
+
+</body>
+</html>
